@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bulk Image Generator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">BI</div>
+          <div>
+            <h1>Bulk Image Generator</h1>
+            <p>Local Gemini batches</p>
+          </div>
+        </div>
+        <nav class="nav-tabs" aria-label="Primary">
+          <button class="nav-tab active" data-tab="new">New Batch</button>
+          <button class="nav-tab" data-tab="recent">Recent Batches</button>
+          <button class="nav-tab" data-tab="settings">Settings</button>
+        </nav>
+        <div class="sidebar-footer">
+          <span id="keyStatus">Checking key...</span>
+          <span id="modelName">gemini-2.5-flash-image</span>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div id="globalStatus" class="global-status" role="status"></div>
+
+        <section id="tab-new" class="tab-page active">
+          <div class="page-heading">
+            <div>
+              <h2>New Batch</h2>
+              <p id="outputRootText">Images save to Pictures.</p>
+            </div>
+            <button id="generateButton" class="primary-button">Generate</button>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Batch name</span>
+              <input id="batchName" type="text" />
+            </label>
+
+            <div class="field compact-field">
+              <span>Images per prompt</span>
+              <div class="stepper">
+                <button id="decreaseImages" type="button" aria-label="Decrease">-</button>
+                <input id="imagesPerPrompt" type="number" min="1" max="10" value="1" />
+                <button id="increaseImages" type="button" aria-label="Increase">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="dropZone" class="drop-zone">
+            <div>
+              <strong>Import TXT or CSV</strong>
+              <p>Drop one file here, or choose a file.</p>
+            </div>
+            <div class="drop-actions">
+              <button id="importButton" type="button" class="secondary-button">Import file</button>
+              <button id="clearImportButton" type="button" class="ghost-button hidden">Clear import</button>
+            </div>
+            <input id="fileInput" class="hidden" type="file" accept=".txt,.csv,text/plain,text/csv" />
+          </div>
+
+          <div id="csvPanel" class="panel hidden">
+            <div class="panel-header">
+              <div>
+                <h3 id="csvFileName">CSV import</h3>
+                <p id="csvCount">0 prompts found</p>
+              </div>
+              <label class="field inline-field">
+                <span>Prompt column</span>
+                <select id="csvColumn"></select>
+              </label>
+            </div>
+            <ol id="csvPreview" class="preview-list"></ol>
+          </div>
+
+          <label class="field prompt-field">
+            <span>Prompts</span>
+            <textarea id="promptText" placeholder="One prompt per line"></textarea>
+          </label>
+
+          <div class="summary-strip">
+            <div>
+              <span>Prompts</span>
+              <strong id="promptCount">0</strong>
+            </div>
+            <div>
+              <span>Total images</span>
+              <strong id="totalImages">0</strong>
+            </div>
+            <div>
+              <span>Estimated output cost</span>
+              <strong id="estimatedCost">$0.00</strong>
+            </div>
+            <p>Based on $0.039/image. Input token costs and pricing changes may apply.</p>
+          </div>
+
+          <div id="progressPanel" class="panel hidden">
+            <div class="panel-header">
+              <div>
+                <h3 id="batchStatusTitle">Generating</h3>
+                <p id="batchStatusMessage">Preparing batch.</p>
+              </div>
+              <button id="cancelButton" type="button" class="danger-button">Cancel</button>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+            <div id="batchStats" class="batch-stats"></div>
+            <div id="promptRows" class="prompt-rows"></div>
+          </div>
+        </section>
+
+        <section id="tab-recent" class="tab-page">
+          <div class="page-heading">
+            <div>
+              <h2>Recent Batches</h2>
+              <p>Open previously generated output folders.</p>
+            </div>
+            <button id="refreshRecent" type="button" class="secondary-button">Refresh</button>
+          </div>
+          <div id="recentList" class="recent-list"></div>
+        </section>
+
+        <section id="tab-settings" class="tab-page">
+          <div class="page-heading">
+            <div>
+              <h2>Settings</h2>
+              <p>API key, warning threshold, and local folders.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <section class="panel">
+              <h3>Gemini API key</h3>
+              <p class="muted">This app uses your own Google Gemini API key to generate images locally.</p>
+              <a class="text-link" href="https://aistudio.google.com/app/apikey">Get a key from Google AI Studio</a>
+              <label class="field">
+                <span>API key</span>
+                <input id="settingsApiKey" type="password" autocomplete="off" />
+              </label>
+              <div class="button-row">
+                <button id="saveKeyButton" type="button" class="primary-button">Test & Save</button>
+                <button id="testSavedKeyButton" type="button" class="secondary-button">Test saved key</button>
+                <button id="forgetKeyButton" type="button" class="ghost-button">Forget key</button>
+              </div>
+              <p id="settingsKeyMessage" class="inline-message"></p>
+            </section>
+
+            <section class="panel">
+              <h3>Large batch warning</h3>
+              <label class="check-row">
+                <input id="warningEnabled" type="checkbox" />
+                <span>Warn before starting large batches</span>
+              </label>
+              <label class="field compact-number">
+                <span>Warn when total images exceed</span>
+                <input id="warningThreshold" type="number" min="1" value="20" />
+              </label>
+              <button id="saveSettingsButton" type="button" class="secondary-button">Save settings</button>
+              <p id="settingsMessage" class="inline-message"></p>
+            </section>
+
+            <section class="panel">
+              <h3>Local folders</h3>
+              <div class="path-row">
+                <span>Output</span>
+                <code id="outputPath"></code>
+              </div>
+              <div class="path-row">
+                <span>Logs</span>
+                <code id="logsPath"></code>
+              </div>
+              <button id="openLogsButton" type="button" class="secondary-button">Open logs folder</button>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h2>Gemini API key required</h2>
+        <p>This app uses your own Google Gemini API key to generate images locally.</p>
+        <a class="text-link" href="https://aistudio.google.com/app/apikey">Get a key from Google AI Studio</a>
+        <label class="field">
+          <span>API key</span>
+          <input id="modalApiKey" type="password" autocomplete="off" />
+        </label>
+        <p id="modalApiMessage" class="inline-message"></p>
+        <div class="modal-actions">
+          <button id="closeApiModal" type="button" class="ghost-button">Cancel</button>
+          <button id="modalSaveKey" type="button" class="primary-button">Test & Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="largeBatchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h2>Large batch</h2>
+        <p id="largeBatchText"></p>
+        <label class="check-row">
+          <input id="dontWarnAgain" type="checkbox" />
+          <span>Don't warn me again</span>
+        </label>
+        <div class="modal-actions">
+          <button id="cancelLargeBatch" type="button" class="ghost-button">Cancel</button>
+          <button id="confirmLargeBatch" type="button" class="primary-button">Generate</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="completeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h2 id="completeTitle">Batch complete</h2>
+        <p id="completeText"></p>
+        <div class="modal-actions">
+          <button id="closeCompleteModal" type="button" class="ghost-button">Close</button>
+          <button id="openCompleteFolder" type="button" class="primary-button">Open folder</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bulk-image-generator"
+version = "0.1.0"
+description = "Local-first Windows desktop app for bulk Gemini image generation."
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "pywebview>=5.0",
+  "keyring>=25.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pyinstaller>=6.0",
+]
+
+[project.scripts]
+bulk-image-generator = "bulk_image_generator.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bulk_image_generator = ["ui/*"]
